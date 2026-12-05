@@ -1,0 +1,9 @@
+<form method="post" action="{% url 'resource_bookmark' item.folder_id item.pk %}">
+    {% csrf_token %}
+    {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
+    {% if saved or item.is_bookmarked %}
+    <button class="btn btn-secondary btn-sm" type="submit" name="action" value="remove" aria-label="Remove bookmark for {{ item.title }}">Remove Bookmark</button>
+    {% else %}
+    <button class="btn btn-secondary btn-sm" type="submit" name="action" value="save" aria-label="Bookmark {{ item.title }}">Bookmark</button>
+    {% endif %}
+</form>

@@ -42,6 +42,7 @@
                     <p>{{ item.course.code }} · {{ item.get_item_type_display }}</p>
                     {% endif %}
                 </div>
+                {% include "planner/completion_button.html" with return_to="dashboard" %}
             </li>
             {% endfor %}
         </ul>
@@ -72,5 +73,46 @@
             <a class="btn btn-secondary btn-sm" href="{% url 'upload_syllabus' %}">Upload Syllabus</a>
         </div>
     </section>
+</div>
+
+<div class="dashboard-secondary-grid">
+    <section class="card" aria-labelledby="this-week">
+        <div class="card-heading">
+            <div>
+                <h2 id="this-week">This Week</h2>
+                <p class="text-muted">{{ week.first|date:"M j" }} – {{ week.last|date:"M j" }}</p>
+            </div>
+            <a class="card-link" href="{% url 'planner:workload' %}">Weekly Workload</a>
+        </div>
+        <dl class="assignment-facts">
+            <div><dt>Open assignments</dt><dd>{{ week.remaining_count }}</dd></div>
+            <div><dt>Estimated time</dt><dd>{{ week.total }}</dd></div>
+            <div><dt>Need estimates</dt><dd>{{ week.unestimated }}</dd></div>
+        </dl>
+        {% if not week.remaining_count %}<p class="text-muted">No unfinished assignments are due this week.</p>{% endif %}
+    </section>
+    {% if features.enable_hub %}
+    <section class="card" aria-labelledby="saved-resources">
+        <div class="card-heading">
+            <h2 id="saved-resources">Saved Resources</h2>
+            <a class="card-link" href="{% url 'resource_bookmarks' %}">All Bookmarks</a>
+        </div>
+        {% if saved_resources %}
+        <ul class="planner-courses">
+            {% for bookmark in saved_resources %}
+            {% with item=bookmark.resource %}
+            <li>
+                <a href="{% url 'resource_folder' item.folder_id %}#resource-{{ item.pk }}">{{ item.title }}</a>
+                <p>{{ item.folder.code }} · {{ item.folder.name }}</p>
+            </li>
+            {% endwith %}
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>Bookmark course materials to find them here.</p>
+        <a class="btn btn-secondary btn-sm" href="{% url 'resources' %}">Browse Resources</a>
+        {% endif %}
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

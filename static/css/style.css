@@ -1326,9 +1326,19 @@ textarea.form-control {
 
 .planner-agenda li {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--space-md);
     align-items: center;
+}
+
+@media (max-width: 520px) {
+    .planner-agenda li {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .planner-agenda li form {
+        grid-column: 2;
+    }
 }
 
 .planner-agenda a,

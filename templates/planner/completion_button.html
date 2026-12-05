@@ -1,0 +1,14 @@
+{% if item.owner_id %}
+    {% url 'planner:task_completion' item.pk as completion_url %}
+{% else %}
+    {% url 'academics:assignment_completion' item.pk as completion_url %}
+{% endif %}
+<form method="post" action="{{ completion_url }}">
+    {% csrf_token %}
+    {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
+    {% if item.completed or completed %}
+    <button class="btn btn-secondary btn-sm" type="submit" name="action" value="reopen" aria-label="Reopen {{ item.title }}">Reopen</button>
+    {% else %}
+    <button class="btn btn-secondary btn-sm" type="submit" name="action" value="complete" aria-label="Mark {{ item.title }} complete">Mark Complete</button>
+    {% endif %}
+</form>

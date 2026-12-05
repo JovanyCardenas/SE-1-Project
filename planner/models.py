@@ -82,3 +82,14 @@ class GradeEntry(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SharedAssignmentCompletion(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    assignment = models.ForeignKey("academics.CourseAssignment", on_delete=models.CASCADE)
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "assignment"], name="unique_shared_assignment_completion"),
+        ]

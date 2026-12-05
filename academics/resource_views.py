@@ -4,19 +4,19 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q, Value
+from django.db.models import Count, Exists, OuterRef, Q, Value
 from django.db.models.functions import Replace, Upper
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from core.models import DemoAccount, FeatureToggle
 
 from .forms import StudentResourceForm
 
-from .models import CourseResource, CourseResourceFolder
+from .models import CourseResource, CourseResourceBookmark, CourseResourceFolder
 
 
 def require_resource_hub():
@@ -59,13 +59,18 @@ def resource_list(request):
     })
 
 
+@never_cache
 @require_safe
 def resource_folder(request, pk):
     require_resource_hub()
     folder = get_object_or_404(CourseResourceFolder, pk=pk, is_published=True)
+    resources = folder.resources.filter(is_published=True).select_related("author")
+    if request.user.is_authenticated:
+        resources = resources.annotate(is_bookmarked=Exists(CourseResourceBookmark.objects.filter(
+            user=request.user, resource_id=OuterRef("pk"),
+        )))
     return render(request, "academics/resource_folder.html", {
-        "folder": folder,
-        "resources": folder.resources.filter(is_published=True).select_related("author"),
+        "folder": folder, "resources": resources,
         "can_post_resource": can_post_resource(request),
     })
 
@@ -101,6 +106,36 @@ def resource_create(request):
     return render(request, "academics/resource_form.html", {
         "form": form, "has_courses": form.fields["course"].queryset.exists(),
     })
+
+
+@login_required
+@never_cache
+@require_safe
+def resource_bookmarks(request):
+    require_resource_hub()
+    bookmarks = Paginator(CourseResourceBookmark.visible_for(request.user), 24)
+    return render(request, "academics/resource_bookmarks.html", {
+        "bookmarks": bookmarks.get_page(request.GET.get("page")),
+    })
+
+
+@login_required
+@require_POST
+def resource_bookmark(request, folder_pk, pk):
+    require_resource_hub()
+    resource = get_object_or_404(
+        CourseResource, pk=pk, folder_id=folder_pk, is_published=True, folder__is_published=True,
+    )
+    action = request.POST.get("action")
+    if action == "save":
+        CourseResourceBookmark.objects.get_or_create(user=request.user, resource=resource)
+    elif action == "remove":
+        CourseResourceBookmark.objects.filter(user=request.user, resource=resource).delete()
+    else:
+        return HttpResponseBadRequest("Invalid bookmark action.")
+    if request.POST.get("return_to") == "bookmarks":
+        return redirect("resource_bookmarks")
+    return redirect(f"{reverse('resource_folder', args=[folder_pk])}#resource-{pk}")
 
 
 @never_cache

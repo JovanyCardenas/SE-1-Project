@@ -19,29 +19,19 @@ def duration_label(minutes):
     return f"{hours}h {remainder}m" if remainder else f"{hours}h"
 
 
-@login_required
-@never_cache
-@require_safe
-def weekly_workload(request):
-    try:
-        selected = date.fromisoformat(request.GET.get("date", ""))
-    except ValueError:
-        selected = timezone.localdate()
-
+def weekly_remaining_work(user, selected):
     start = selected.toordinal() - selected.weekday()
     end = min(start + 6, date.max.toordinal())
     first, last = date.fromordinal(start), date.fromordinal(end)
     shared = dict(SharedAssignmentEstimate.objects.filter(
-        user=request.user, assignment__due_date__range=(first, last),
+        user=user, assignment__due_date__range=(first, last),
     ).values_list("assignment_id", "minutes"))
 
     grouped = defaultdict(list)
     week_minutes = 0
     unestimated = 0
-    for item in dated_planner_items(request.user, first_date=first, last_date=last):
+    for item in dated_planner_items(user, remaining=True, first_date=first, last_date=last):
         personal = isinstance(item, PersonalTask)
-        if personal and item.completed:
-            continue
         minutes = item.estimated_minutes if personal else shared.get(item.pk)
         grouped[item.due_date].append({
             "item": item, "personal": personal, "minutes": minutes,
@@ -60,9 +50,21 @@ def weekly_workload(request):
             "date": day, "rows": rows,
             "total": duration_label(sum(row["minutes"] or 0 for row in rows)),
         })
-    return render(request, "planner/workload.html", {
+    return {
         "days": days, "first": first, "last": last,
         "previous": date.fromordinal(start - 7) if start > 7 else None,
         "following": date.fromordinal(start + 7) if start + 7 <= date.max.toordinal() else None,
         "total": duration_label(week_minutes), "unestimated": unestimated,
-    })
+        "remaining_count": sum(len(day["rows"]) for day in days),
+    }
+
+
+@login_required
+@never_cache
+@require_safe
+def weekly_workload(request):
+    try:
+        selected = date.fromisoformat(request.GET.get("date", ""))
+    except ValueError:
+        selected = timezone.localdate()
+    return render(request, "planner/workload.html", weekly_remaining_work(request.user, selected))

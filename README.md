@@ -2,91 +2,28 @@
 
 **SJSU CMPE 131 — Software Engineering I**
 
-The **Spartan Academic Planner (SAP)** is a student-focused academic planning and productivity web application. It is designed to help college students organize course information, automatically turn syllabi into actionable assignments and events, manage personal academic planning, synchronize calendars, and connect with classmates.
+Spartan Academic Planner is a Django web app for turning course syllabi into shared deadlines and organizing private assignments, workload estimates, and grades. Group W01 built it for San José State University's CMPE 131 Software Engineering I course.
 
-This project is being developed by Group W01 for CMPE 131 while following the software engineering process, including planning, requirements, design, implementation, testing, documentation, and deployment.
+## What you can do
 
-## Minimum acceptance release
+- Join a course by code, section, and term. Upload a text-based syllabus, review the extracted dates, and publish the verified items to enrolled classmates.
+- View assignments in Schedule, Week, or Month. Add personal assignments, mark personal or shared items complete, and estimate your remaining workload. Completion and estimates are private.
+- Build a private course gradebook with weighted categories and use What-If Scores to test hypothetical results.
+- Browse public course resources, save bookmarks, and post materials for courses you’ve joined.
+- Download calendar files, set appearance preferences, and optionally enable email reminders or one-way Google Calendar sync.
 
-The November 14 local release adds private manual assignments with optional course/date, notes,
-completion, editing, cancellation, and confirmed deletion. Open Dashboard > Add Assignment
-or My personal assignments. These records remain private and separate from shared calendar items.
-Run migrations after updating. Run `python manage.py test` for automated checks.
-The assignment submission document and acceptance setup files are distributed separately.
-This iteration has not been pushed or deployed.
+## Instructor walkthrough
 
-## Project Status
+Follow [Running the project locally](#running-the-project-locally) first. Then register a student account, or create a superuser with `python manage.py createsuperuser` and use **Staff → Admin Tools → Create Demo**. The admin page shows the generated password for the `demo` student account and offers **Login as Demo**. The demo starts with sample personal assignments. Use a regular student account to try publishing resources.
 
-**Current Phase:** early implementation, with a local syllabus extraction and review prototype.
+1. **Dashboard and calendar.** Add a dated personal assignment with a time estimate. Find it in the calendar, check the **This Week** dashboard panel, and mark the assignment complete.
+2. **Shared syllabus items.** Add or join a course, upload a text-based PDF, review the proposed items, and publish the rows you want to share. The [syllabus parsing guide](docs/SYLLABUS_PARSING.md) describes supported formats.
+3. **Gradebook.** Add syllabus categories and weights. Enter a saved score for one item and a hypothetical score for another to compare the two results.
+4. **Resources.** Publish a note, link, or file while signed in and enrolled in the course. Bookmark it and look for it under **Saved Resources** on the dashboard.
 
-Implemented: account registration/login and profiles; admin controls; SJSU course creation/joining;
-text-PDF syllabus extraction; private editable review drafts; publishing verified dated or undated
-course items; and course, dashboard, and schedule, week, and month calendar views. The parser identifies assessments and
-class schedules, and retains grading, meeting, and course information as private reference findings.
-All extraction runs locally, without an external AI API.
+Email delivery and direct Google sync are optional. File export and the rest of the walkthrough work with local defaults.
 
-To try syllabus parsing, sign in, open **Courses → Add or join a course**, then **Upload syllabus**.
-Review the extracted rows and click **Publish selected items**. No assignments are created before review.
-Run `python manage.py migrate` after installing dependencies to create the academic tables.
-
-See [Syllabus Parsing](docs/SYLLABUS_PARSING.md) for supported formats, limits, and test instructions. Extraction is
-heuristic and requires human review; it is not validated for arbitrary syllabi.
-Personal grades, shared grading settings, messaging, OCR, and importing external calendar events are still planned.
-
-## Core Idea
-
-Students often manage academic information across syllabi, LMS pages, calendars, emails, and personal notes. SAP is intended to reduce that manual work by creating a shared course layer and a private student planning layer.
-
-When multiple students are taking the same exact class, they can use the same course record and the same verified syllabus-generated assignments instead of independently recreating the same information.
-
-Each student can then add their own private assignments, events, reminders, notes, completion status, grades, and study planning information.
-
-## Planned Features
-
-### Syllabus Parsing
-
-- Upload a course syllabus.
-- Extract assignments, quizzes, exams, projects, deadlines, grading information, and important course events.
-- Review and verify parser results before publishing them.
-- Automatically create shared course assignments/events from verified syllabus data.
-- Reuse the parsed syllabus and shared course items for other students who join the same exact class.
-
-### Shared Courses
-
-A shared course record is planned to include:
-
-- Class name
-- Short name/course code
-- Course section
-- Semester
-- Year
-- Syllabus file
-
-Students enrolled in the same exact course offering can share course-level information while keeping their personal academic data private.
-
-### Shared vs. Personal Academic Items
-
-**Shared course items** may include:
-
-- Syllabus-generated assignments
-- Exams
-- Quizzes
-- Projects
-- Course deadlines
-- Shared grading categories
-
-**Personal student items** may include:
-
-- Manually created assignments
-- Study sessions
-- Personal reminders
-- Personal course events
-- Completion status
-- Personal notes
-- Scores/grades
-- Estimated effort
-
-Items that were not generated from the syllabus should be clearly marked by their source, such as `MANUAL` or `CALENDAR_SYNC`.
+## Feature details
 
 ### Calendar Integration
 
@@ -124,7 +61,7 @@ To enable optional Google Calendar sync:
 
 Set **Estimated time (minutes)** when editing a personal assignment or under **My Time Estimate**
 on a shared course item. Open **Weekly Workload** from the dashboard to see the due-date totals and
-assignments that still need estimates.
+assignments that still need estimates. Mark items complete from the dashboard or the assignment page to remove them from remaining workload.
 
 Open **Gradebook** and select a course. Create categories and set their weights from the syllabus,
 then add scored or ungraded items. You can link shared or personal assignments or enter a manual item.
@@ -135,7 +72,7 @@ weights across scored categories. Use **What-If Scores** to try alternate points
 
 In **Settings → Email Reminders**, opt in, choose personal assignments, shared course items, or both,
 and pick one or more reminder times. The planner sends a single digest to your account email on days
-with matching assignments. Completed personal tasks and undated items are excluded.
+with matching assignments. Completed assignments and undated items are excluded.
 
 To enable delivery, set the existing SMTP environment variables, configure DEFAULT_FROM_EMAIL for a
 sender your provider accepts, and set EMAIL_REMINDERS_ENABLED=True. Schedule
@@ -148,6 +85,7 @@ python manage.py send_assignment_reminders --dry-run for a count without sending
 The Resources page is available without an account while **Course Resource Hub** is enabled.
 Signed-in students can post a file, link, or note for a course they are enrolled in. Their
 username appears on the public resource. Visitors can search by course, resource title, or author.
+Signed-in users can bookmark published items and open them later from the dashboard or **Saved Resources**.
 Use **Django Admin → Academics → Course resource folders** and **Course resources** to manage
 folders and unpublish items.
 
@@ -155,59 +93,13 @@ Uploaded files are limited to 25 MB and stored in resource_uploads by default. F
 set COURSE_RESOURCE_ROOT to a persistent storage directory outside the public media and static
 roots. Use a storage path accessible to each web process serving downloads.
 
-### Classmates, Privacy, and Communication
+## Roadmap
 
-Students should be able to see and communicate with other students enrolled in the same course.
-
-Users can set their account to **private**. In private mode:
-
-- Other classmates do not see the user's identifying profile information in the normal classmate list.
-- Other students cannot initiate communication with the private user.
-- The private user can choose to message another student first.
-- After the private user initiates contact, their identity can be shared with that student within the conversation without making the profile public to everyone else.
-
-### Academic Planning
-
-Additional planned planner features include:
-
-- Calendar and upcoming-deadline views
-- Weekly workload summaries
-- Estimated study time
-- Crunch-week indicators
-- Assignment completion tracking
-- Grade projections and hypothetical grade scenarios
-- Customizable student planning views
-
-## High-Level Data Concept
-
-```text
-Shared Course
-├── Course information
-├── Syllabus
-├── Syllabus-generated assignments
-├── Syllabus-generated events
-└── Shared grading information
-
-Student Enrollment
-└── connects each user to the shared course
-
-Private Student Layer
-├── Completion status
-├── Scores / grades
-├── Personal notes
-├── Manual assignments
-├── Study sessions
-├── Personal events
-└── Calendar connections
-```
-
-The main design principle is:
-
-> **Shared academic information should be created once, while personal planning information remains unique to each student.**
+The [academic planner specification](ACADEMIC_PLANNER_SPEC.md) records the broader design. Future work includes classmate messaging, OCR for scanned syllabi, study-block scheduling, shared grading configuration, and inbound calendar sync.
 
 ## Frameworks & Tools
 
-Current/planned project tools include:
+The project uses:
 
 - Python
 - Django
@@ -219,11 +111,7 @@ Current/planned project tools include:
 - Docker
 - GitHub
 - GitHub Actions
-- GitHub Wiki
-- Render
 - Progressive Web App setup
-
-Additional integrations or dependencies may be added as development begins, including syllabus parsing and calendar synchronization libraries/APIs.
 
 ## Team Members
 
@@ -273,7 +161,7 @@ git clone https://github.com/JovanyCardenas/SE-1-Project.git
 cd SE-1-Project
 ```
 
-Create a virtual environment:
+Create a virtual environment with Python 3.12 or 3.13:
 
 ```bash
 python -m venv .venv
@@ -324,9 +212,11 @@ Open:
 http://127.0.0.1:8000/
 ```
 
+Run the local checks with `python manage.py check` and `python manage.py test`.
+
 ## Running with Docker
 
-Build and start the project:
+Create `.env` using the same instructions above, then build and start the project:
 
 ```bash
 docker compose up --build

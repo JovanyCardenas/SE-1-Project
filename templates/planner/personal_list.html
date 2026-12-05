@@ -20,7 +20,10 @@
             </p>
             {% if task.notes %}<p>{{ task.notes|truncatechars:160 }}</p>{% endif %}
         </div>
-        <span class="assignment-status{% if task.completed %} completed{% endif %}">{% if task.completed %}Completed{% else %}Open{% endif %}</span>
+        <div class="button-row">
+            <span class="assignment-status{% if task.completed %} completed{% endif %}">{% if task.completed %}Completed{% else %}Open{% endif %}</span>
+            {% include "planner/completion_button.html" with item=task return_to="personal_list" %}
+        </div>
     </article>
     {% empty %}
     <div class="card empty-state"><p>No personal assignments yet.</p></div>

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Saved Resources | Spartan Planner{% endblock %}
+{% block content %}
+<header class="planner-hero">
+    <div>
+        <h1>Saved Resources</h1>
+        <p>Your personal bookmarks for course materials.</p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'resources' %}">Browse Resources</a>
+</header>
+
+<div class="assignment-list">
+    {% for bookmark in bookmarks %}
+    {% with item=bookmark.resource %}
+    <article class="card assignment-row">
+        <div>
+            <h2><a href="{% url 'resource_folder' item.folder_id %}#resource-{{ item.pk }}">{{ item.title }}</a></h2>
+            <p class="text-muted">{{ item.folder.code }}{% if item.author %} · Posted by {{ item.author.username }}{% endif %}</p>
+            {% if item.description %}<p>{{ item.description|truncatechars:160 }}</p>{% endif %}
+        </div>
+        {% include "academics/resource_bookmark_button.html" with saved=True return_to="bookmarks" %}
+    </article>
+    {% endwith %}
+    {% empty %}
+    <div class="card empty-state"><p>No available bookmarks yet.</p></div>
+    {% endfor %}
+</div>
+
+{% if bookmarks.has_other_pages %}
+<nav class="button-row" aria-label="Bookmark pages">
+    {% if bookmarks.has_previous %}<a class="btn btn-secondary btn-sm" href="{% querystring page=bookmarks.previous_page_number %}">Previous</a>{% endif %}
+    {% if bookmarks.has_next %}<a class="btn btn-secondary btn-sm" href="{% querystring page=bookmarks.next_page_number %}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

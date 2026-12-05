@@ -4,13 +4,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
+from core.calendar_items import shared_completed_by
 from planner.forms import SharedEstimateForm
-from planner.models import SharedAssignmentEstimate
+from planner.models import SharedAssignmentCompletion, SharedAssignmentEstimate
 
 from .forms import CourseAssignmentForm, CourseForm, ReviewFormSet, UploadForm
 from .models import Course, CourseAssignment, CourseEnrollment, SyllabusImport
@@ -38,7 +39,10 @@ def course_add(request):
 def course_detail(request, pk):
     course = get_object_or_404(Course, pk=pk, enrollments__user=request.user)
     drafts = course.syllabus_imports.filter(uploaded_by=request.user, status=SyllabusImport.Status.DRAFT)
-    return render(request, "academics/course_detail.html", {"course": course, "drafts": drafts})
+    return render(request, "academics/course_detail.html", {
+        "course": course, "drafts": drafts,
+        "assignments": course.assignments.annotate(planner_completed=shared_completed_by(request.user)),
+    })
 
 
 def get_course_assignment(user, pk):
@@ -69,9 +73,26 @@ def assignment_detail(request, pk):
     return render(request, "planner/assignment_detail.html", {
         "item": item,
         "estimate_form": estimate_form,
+        "completed": SharedAssignmentCompletion.objects.filter(user=request.user, assignment=item).exists(),
         "can_edit": request.user.is_superuser or request.user.pk == item.verified_by_id,
         "resources": item.resource_links.splitlines(),
     })
+
+
+@login_required
+@require_POST
+def assignment_completion(request, pk):
+    item = get_course_assignment(request.user, pk)
+    action = request.POST.get("action")
+    if action == "complete":
+        SharedAssignmentCompletion.objects.get_or_create(user=request.user, assignment=item)
+    elif action == "reopen":
+        SharedAssignmentCompletion.objects.filter(user=request.user, assignment=item).delete()
+    else:
+        return HttpResponseBadRequest("Invalid completion action.")
+    if request.POST.get("return_to") == "dashboard":
+        return redirect("dashboard")
+    return redirect("academics:assignment_detail", pk=item.pk)
 
 
 @login_required
