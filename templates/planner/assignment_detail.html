@@ -11,6 +11,7 @@
         <h1>{{ item.title }}</h1>
     </div>
     <div class="button-row">
+        {% include "planner/completion_button.html" %}
         {% if personal %}
         <a class="btn" href="{% url 'planner:task_edit' item.pk %}">Edit Assignment</a>
         <a class="btn btn-secondary" href="{% url 'planner:task_delete' item.pk %}">Delete</a>
@@ -30,6 +31,12 @@
             <dt>{% if personal %}Status{% else %}Type{% endif %}</dt>
             <dd>{% if personal %}{% if item.completed %}Completed{% else %}Open{% endif %}{% else %}{{ item.get_item_type_display }}{% endif %}</dd>
         </div>
+        {% if not personal %}
+        <div>
+            <dt>My status</dt>
+            <dd>{% if completed %}Completed{% else %}Open{% endif %}</dd>
+        </div>
+        {% endif %}
         {% if personal and item.course %}
         <div><dt>Course</dt><dd>{{ item.course }}</dd></div>
         {% endif %}

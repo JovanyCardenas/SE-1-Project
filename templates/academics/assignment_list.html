@@ -19,7 +19,7 @@
                 <td>Personal{% if item.completed %} &middot; Completed{% endif %}</td>
                 {% else %}
                 <td>{{ item.get_item_type_display }}</td>
-                <td>{{ item.source }} · Reviewed</td>
+                <td>{{ item.source }} · Reviewed{% if item.planner_completed %} · Completed{% endif %}</td>
                 {% endif %}
             </tr>
         {% endfor %}</tbody>

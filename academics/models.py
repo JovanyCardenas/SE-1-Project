@@ -146,3 +146,21 @@ class CourseResource(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class CourseResourceBookmark(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    resource = models.ForeignKey(CourseResource, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "resource"], name="unique_course_resource_bookmark"),
+        ]
+
+    @classmethod
+    def visible_for(cls, user):
+        return cls.objects.filter(
+            user=user, resource__is_published=True, resource__folder__is_published=True,
+        ).select_related("resource__folder", "resource__author")

@@ -9,7 +9,10 @@
         <h1>{{ folder.code }} · {{ folder.name }}</h1>
         {% if folder.description %}<p>{{ folder.description|linebreaksbr }}</p>{% endif %}
     </div>
-    {% if can_post_resource %}<a class="btn" href="{% url 'resource_create' %}">Post a Resource</a>{% endif %}
+    <div class="button-row">
+        {% if request.user.is_authenticated %}<a class="btn btn-secondary" href="{% url 'resource_bookmarks' %}">Saved Resources</a>{% endif %}
+        {% if can_post_resource %}<a class="btn" href="{% url 'resource_create' %}">Post a Resource</a>{% endif %}
+    </div>
 </header>
 
 <div class="assignment-list">
@@ -18,10 +21,13 @@
         <h2>{{ item.title }}</h2>
         <p class="text-muted">{% if item.author %}Posted by {{ item.author.username }} · {% endif %}{{ item.created_at|date:"M j, Y" }}</p>
         {% if item.description %}{{ item.description|linebreaks }}{% endif %}
-        {% if item.url or item.file %}
+        {% if item.url or item.file or request.user.is_authenticated %}
         <div class="button-row">
             {% if item.url %}<a class="btn btn-secondary" href="{{ item.url }}">Open Link</a>{% endif %}
             {% if item.file %}<a class="btn btn-secondary" href="{% url 'resource_download' folder.pk item.pk %}">Download File</a>{% endif %}
+            {% if request.user.is_authenticated %}
+                {% include "academics/resource_bookmark_button.html" %}
+            {% endif %}
         </div>
         {% endif %}
     </article>

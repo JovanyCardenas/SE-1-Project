@@ -20,12 +20,12 @@ def reminders_for(profile, today):
     if not dates:
         return []
     matches = []
-    for item in dated_planner_items(profile.user, first_date=min(dates), last_date=max(dates)):
+    for item in dated_planner_items(profile.user, remaining=True, first_date=min(dates), last_date=max(dates)):
         if item.due_date not in dates:
             continue
         personal = isinstance(item, PersonalTask)
         if personal:
-            if item.completed or profile.reminder_source == Profile.ReminderSource.COURSES:
+            if profile.reminder_source == Profile.ReminderSource.COURSES:
                 continue
         elif profile.reminder_source == Profile.ReminderSource.PERSONAL:
             continue

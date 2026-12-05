@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 from .forms import PersonalTaskForm
 from .models import PersonalTask
 
@@ -39,3 +40,20 @@ def task_delete(request, pk):
         task.delete()
         return redirect("planner:task_list")
     return render(request, "planner/personal_delete.html", {"task": task})
+
+
+@login_required
+@require_POST
+def task_completion(request, pk):
+    task = get_object_or_404(PersonalTask, pk=pk, owner=request.user)
+    action = request.POST.get("action")
+    if action not in {"complete", "reopen"}:
+        return HttpResponseBadRequest("Invalid completion action.")
+    task.completed = action == "complete"
+    task.save(update_fields=["completed"])
+    destination = request.POST.get("return_to")
+    if destination == "dashboard":
+        return redirect("dashboard")
+    if destination == "personal_list":
+        return redirect("planner:task_list")
+    return redirect("planner:task_detail", pk=task.pk)

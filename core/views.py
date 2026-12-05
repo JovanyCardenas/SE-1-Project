@@ -23,7 +23,8 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from accounts.forms import PlannerSettingsForm, ReminderSettingsForm
 from accounts.models import Profile
-from academics.models import Course
+from academics.models import Course, CourseResourceBookmark
+from planner.workload import weekly_remaining_work
 
 from .demo import (
     DemoAccountError, create_demo_account, delete_demo_account, demo_password,
@@ -237,16 +238,21 @@ def settings(request):
     })
 
 @login_required
+@never_cache
 def dashboard(request):
+    today = timezone.localdate()
     return render(request, "pages/dashboard.html", {
         "courses": Course.objects.filter(enrollments__user=request.user),
         "assignments": list(islice(
-            dated_planner_items(request.user, upcoming=True, first_date=timezone.localdate()), 5,
+            dated_planner_items(request.user, upcoming=True, first_date=today), 5,
         )),
+        "week": weekly_remaining_work(request.user, today),
+        "saved_resources": CourseResourceBookmark.visible_for(request.user)[:3],
     })
 
 
 @login_required
+@never_cache
 def calendar_view(request):
     profile = getattr(request.user, "profile", None)
     default_view = profile.calendar_view if profile else Profile.CalendarView.SCHEDULE
@@ -254,7 +260,7 @@ def calendar_view(request):
     if view not in {"week", "month"}:
         return render(request, "pages/calendar.html", {
             "view": "schedule",
-            "assignments": list(dated_planner_items(request.user)),
+            "assignments": list(dated_planner_items(request.user, include_completion=True)),
         })
 
     today = timezone.localdate()
@@ -276,7 +282,9 @@ def calendar_view(request):
     first_date = date.fromordinal(first)
     last_date = date.fromordinal(min(last, max_day))
     items_by_date = defaultdict(list)
-    for item in dated_planner_items(request.user, first_date=first_date, last_date=last_date):
+    for item in dated_planner_items(
+        request.user, include_completion=True, first_date=first_date, last_date=last_date,
+    ):
         items_by_date[item.due_date].append(item)
 
     weeks = []

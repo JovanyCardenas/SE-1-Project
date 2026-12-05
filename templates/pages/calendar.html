@@ -69,7 +69,7 @@
                                         <span>{% if item.course %}{{ item.course.code }} &middot; {% endif %}Personal{% if item.completed %} &middot; Completed{% endif %}</span>
                                         {% else %}
                                         <a href="{% url 'academics:assignment_detail' item.pk %}">{{ item.title }}</a>
-                                        <span>{{ item.course.code }} &middot; {{ item.get_item_type_display }}</span>
+                                        <span>{{ item.course.code }} &middot; {{ item.get_item_type_display }}{% if item.planner_completed %} &middot; Completed{% endif %}</span>
                                         {% endif %}
                                     </li>
                                     {% endfor %}
