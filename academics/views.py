@@ -2,13 +2,18 @@ import hashlib
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .forms import CourseForm, ReviewFormSet, UploadForm
-from .models import Course, CourseEnrollment, SyllabusImport
+from planner.forms import SharedEstimateForm
+from planner.models import SharedAssignmentEstimate
+
+from .forms import CourseAssignmentForm, CourseForm, ReviewFormSet, UploadForm
+from .models import Course, CourseAssignment, CourseEnrollment, SyllabusImport
 from .parser import SyllabusParseError
 from .syllabus import analyze_syllabus
 from .services import publish_import
@@ -34,6 +39,52 @@ def course_detail(request, pk):
     course = get_object_or_404(Course, pk=pk, enrollments__user=request.user)
     drafts = course.syllabus_imports.filter(uploaded_by=request.user, status=SyllabusImport.Status.DRAFT)
     return render(request, "academics/course_detail.html", {"course": course, "drafts": drafts})
+
+
+def get_course_assignment(user, pk):
+    return get_object_or_404(
+        CourseAssignment.objects.select_related("course"), pk=pk, course__enrollments__user=user,
+    )
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def assignment_detail(request, pk):
+    item = get_course_assignment(request.user, pk)
+    estimates = SharedAssignmentEstimate.objects.filter(user=request.user, assignment=item)
+    estimate = estimates.values_list("minutes", flat=True).first()
+    estimate_form = SharedEstimateForm(
+        request.POST if request.method == "POST" else None, initial={"estimated_minutes": estimate},
+    )
+    if request.method == "POST" and estimate_form.is_valid():
+        minutes = estimate_form.cleaned_data["estimated_minutes"]
+        if minutes is None:
+            estimates.delete()
+        else:
+            SharedAssignmentEstimate.objects.update_or_create(
+                user=request.user, assignment=item, defaults={"minutes": minutes},
+            )
+        return redirect("academics:assignment_detail", pk=item.pk)
+    return render(request, "planner/assignment_detail.html", {
+        "item": item,
+        "estimate_form": estimate_form,
+        "can_edit": request.user.is_superuser or request.user.pk == item.verified_by_id,
+        "resources": item.resource_links.splitlines(),
+    })
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def assignment_edit(request, pk):
+    item = get_course_assignment(request.user, pk)
+    if not (request.user.is_superuser or request.user.pk == item.verified_by_id):
+        raise PermissionDenied
+    form = CourseAssignmentForm(request.POST if request.method == "POST" else None, instance=item)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("academics:assignment_detail", pk=item.pk)
+    return render(request, "planner/personal_form.html", {"form": form, "task": item, "shared": True})
 
 
 @login_required

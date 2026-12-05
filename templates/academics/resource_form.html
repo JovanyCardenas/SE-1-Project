@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Post a Resource | Spartan Planner{% endblock %}
+
+{% block content %}
+<header class="dashboard-header">
+    <div>
+        <a href="{% url 'resources' %}">All Course Resources</a>
+        <h1>Post a Resource</h1>
+        <p class="dashboard-subtitle">Share a note, link, or file for a course you’re enrolled in.</p>
+    </div>
+</header>
+
+<section class="card assignment-detail">
+    {% if has_courses %}
+    <p>Your resource and username <strong>{{ request.user.username }}</strong> will be visible to anyone.</p>
+    <form class="form resource-post-form" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn" type="submit">Publish Resource</button>
+    </form>
+    {% else %}
+    <p>Join a course in Spartan Planner before posting a resource.</p>
+    <a class="btn" href="{% url 'academics:course_add' %}">Add or Join a Course</a>
+    {% endif %}
+</section>
+{% endblock %}

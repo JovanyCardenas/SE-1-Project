@@ -1,1 +1,106 @@
-{% extends 'base.html' %}{% block content %}<div class="page-head"><h1>Appearance</h1></div><section class="card narrow"><h2>Theme</h2><p class="muted">Choose a look for your planner. This preference is saved for this browser session.</p><form method="post" class="form">{% csrf_token %}<label for="theme">Display mode</label><select id="theme" name="theme"><option value="system" {% if theme == 'system' %}selected{% endif %}>Follow device</option><option value="light" {% if theme == 'light' %}selected{% endif %}>Light</option><option value="dark" {% if theme == 'dark' %}selected{% endif %}>Dark</option></select><button class="button" type="submit">Save preference</button></form></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Settings | Spartan Planner{% endblock %}
+{% block content %}
+<section class="dashboard-header">
+    <div>
+        <h1>Settings</h1>
+        <p class="dashboard-subtitle">Manage your planner preferences, reminders, and calendar exports.</p>
+    </div>
+</section>
+
+<div class="preferences-grid">
+    <section class="card">
+        <h2>Planner Preferences</h2>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="button" type="submit">Save Preferences</button>
+        </form>
+    </section>
+    <section class="card">
+        <h2>Your Account</h2>
+        <p class="text-muted">Signed in as <strong>{{ request.user.username }}</strong>.</p>
+        <div class="button-row">
+            <a class="btn btn-secondary" href="{% url 'profile' %}">View Profile</a>
+            <a class="btn btn-secondary" href="{% url 'edit_profile' %}">Edit Profile</a>
+        </div>
+    </section>
+</div>
+
+<section id="email-reminders" class="dashboard-section export-settings">
+    <h2>Email Reminders</h2>
+    <div class="card">
+        {% if reminders_allowed %}
+        {% if not reminder_delivery_enabled %}
+        <p class="text-muted">Email delivery is disabled on this server. You can save your preferences now.</p>
+        {% endif %}
+        {% if request.user.email %}
+        <p>Get one email on days when assignments match your reminder choices. We’ll send it to <strong>{{ request.user.email }}</strong>.</p>
+        {% else %}
+        <p class="text-muted">Your account needs an email address before reminders can be enabled.</p>
+        {% endif %}
+        <form method="post" class="form reminder-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="email_reminders">
+            {{ reminder_form.as_p }}
+            <button class="btn" type="submit">Save Reminder Preferences</button>
+        </form>
+        {% else %}
+        <p class="text-muted">Reminder preferences are unavailable in this session.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section id="calendar-exports" class="dashboard-section export-settings">
+    <h2>Calendar Exports</h2>
+    <div class="preferences-grid">
+        <article class="card">
+            <h3>Download Calendar File</h3>
+            <p>Download your assignments for Google Calendar, Apple Calendar, Outlook, or another calendar app.</p>
+            <form class="form" method="get" action="{% url 'calendar_download' %}">
+                <label for="file-export-source">Assignments to download</label>
+                <select id="file-export-source" name="source">
+                    {% for value, label in export_sources %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+                <button class="btn" type="submit">Download .ics</button>
+            </form>
+            <p>In Google Calendar on a computer, open <strong>Settings → Import &amp; export</strong>, select the downloaded file, and choose a calendar.</p>
+            <p class="text-muted">An imported file is a snapshot. It does not update when assignments change.</p>
+            <a href="https://support.google.com/calendar/answer/37118">Google Calendar import instructions</a>
+        </article>
+        {% if google_allowed and google_sync_available or google_connection %}
+        <article class="card">
+            <h3>Google Calendar Sync</h3>
+            <p>Send dated assignments to a separate Spartan Planner calendar. Make assignment changes in Spartan Planner.</p>
+            {% if google_sync_available %}
+                {% if google_connection.needs_reconnect %}
+                <p class="text-muted">Reconnect Google Calendar to resume syncing.</p>
+                {% elif google_connection.last_synced_at %}
+                <p class="text-muted">Last synced {{ google_connection.last_synced_at|date:"M j, Y, g:i a T" }}</p>
+                {% elif google_connection %}
+                <p class="text-muted">Connected. Waiting for the first successful sync.</p>
+                {% endif %}
+                <form class="form" method="post" action="{% if google_connection and not google_connection.needs_reconnect %}{% url 'google_calendar_sync' %}{% else %}{% url 'google_calendar_connect' %}{% endif %}">
+                    {% csrf_token %}
+                    <label for="google-export-source">Assignments to sync</label>
+                    <select id="google-export-source" name="source">
+                        {% for value, label in export_sources %}
+                        <option value="{{ value }}"{% if value == google_connection.source %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn" type="submit">{% if google_connection.needs_reconnect %}Reconnect Google Calendar{% elif google_connection %}Sync Now{% else %}Connect Google Calendar{% endif %}</button>
+                </form>
+            {% else %}
+                <p class="text-muted">Direct sync is currently unavailable. You can still download a calendar file.</p>
+            {% endif %}
+            {% if google_connection %}
+                <form method="post" action="{% url 'google_calendar_disconnect' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary">Disconnect</button>
+                </form>
+            {% endif %}
+        </article>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

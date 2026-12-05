@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase, Client
 from django.urls import reverse
+from django.utils import timezone
 from academics.models import Course, CourseEnrollment
 from .models import PersonalTask
 
@@ -51,3 +52,46 @@ class PersonalTaskTests(TestCase):
         client=Client(enforce_csrf_checks=True)
         client.force_login(self.a)
         self.assertEqual(client.post(reverse('planner:task_new'),{'title':'Test'}).status_code,403)
+
+    def test_dated_personal_assignments_appear_in_planner_only_for_owner(self):
+        today = timezone.localdate()
+        create_url = reverse("planner:task_new")
+        title = "Manual assignment visible to its owner"
+        response = self.client.post(create_url, {"title": title, "due_date": today.isoformat()})
+        self.assertEqual(response.status_code, 302)
+        PersonalTask.objects.create(owner=self.a, title="Undated personal task")
+        PersonalTask.objects.create(owner=self.a, title="Completed sample task", due_date=today, completed=True)
+        calendar = reverse("calendar")
+        dashboard = reverse("dashboard")
+        calendar_urls = [calendar] + [
+            f"{calendar}?view={view}&date={today.isoformat()}" for view in ("week", "month")
+        ]
+
+        for url in [dashboard, *calendar_urls]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, title)
+                self.assertNotContains(response, "Undated personal task")
+                if url == dashboard:
+                    self.assertNotContains(response, "Completed sample task")
+                else:
+                    self.assertContains(response, create_url)
+                    self.assertContains(response, "Completed sample task")
+
+        self.client.force_login(self.b)
+        for url in [dashboard, *calendar_urls]:
+            self.assertNotContains(self.client.get(url), title)
+
+    def test_personal_detail_shows_resources_only_to_owner(self):
+        create_url = reverse("planner:task_new")
+        payload = {"title": "Reading", "notes": "Read the first chapter"}
+        response = self.client.post(create_url, {**payload, "resource_links": "javascript:alert(1)"})
+        self.assertFormError(response.context["form"], "resource_links", "Enter a valid URL.")
+        resource = "https://example.com/reading"
+        self.client.post(create_url, {**payload, "resource_links": resource})
+        task = PersonalTask.objects.get()
+        detail = reverse("planner:task_detail", args=[task.pk])
+        self.assertContains(self.client.get(detail), f'href="{resource}"')
+        self.assertContains(self.client.get(detail), "Read the first chapter")
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.get(detail).status_code, 404)

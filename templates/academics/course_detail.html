@@ -4,7 +4,10 @@
 <section class="dashboard-header">
     <div><p class="eyebrow">{{ course }}</p><h1>{{ course.name }}</h1>
     <p class="dashboard-subtitle">Verified syllabus items are shared with everyone who joins this course.</p></div>
-    <a class="button" href="{% url 'upload_syllabus' %}?course={{ course.pk }}">Upload syllabus</a>
+    <div class="button-row">
+        <a class="button" href="{% url 'upload_syllabus' %}?course={{ course.pk }}">Upload Syllabus</a>
+        <a class="btn btn-secondary" href="{% url 'planner:gradebook' course.pk %}">My Gradebook</a>
+    </div>
 </section>
 {% if drafts %}
 <section class="card mb-lg">

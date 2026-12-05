@@ -8,3 +8,4 @@ python-dotenv==1.2.3
 sqlparse==0.6.0
 whitenoise==6.12.0
 pypdf==7.0.1
+cryptography==51.0.1

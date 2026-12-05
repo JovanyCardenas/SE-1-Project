@@ -5,7 +5,8 @@
         <tbody>{% for item in assignments %}
             <tr>
                 <td>{% if item.due_date %}<time datetime="{{ item.due_date|date:'Y-m-d' }}">{{ item.due_date|date:"M j, Y" }}</time>{% else %}Date not provided{% endif %}</td>
-                <td>{{ item.title }}{% if show_course %}<br><a href="{% url 'academics:course_detail' item.course_id %}">{{ item.course }}</a>{% endif %}
+                <td>{% if item.owner_id %}<a href="{% url 'planner:task_detail' item.pk %}">{{ item.title }}</a>{% else %}<a href="{% url 'academics:assignment_detail' item.pk %}">{{ item.title }}</a>{% endif %}
+                    {% if show_course and item.course_id %}<br><a href="{% url 'academics:course_detail' item.course_id %}">{{ item.course }}</a>{% endif %}
                     {% if item.schedule_details %}<details><summary>Schedule details</summary>
                         {% if not item.due_date and item.schedule_details.date_text %}<p>Original timing: {{ item.schedule_details.date_text }}</p>{% endif %}
                         {% if item.schedule_details.time_text %}<p>Time in syllabus: {{ item.schedule_details.time_text }}</p>{% endif %}
@@ -13,12 +14,21 @@
                         <p>Source: page {{ item.source_page }}. Times and relative dates are reference text.</p>
                     </details>{% endif %}
                 </td>
+                {% if item.owner_id %}
+                <td>Assignment</td>
+                <td>Personal{% if item.completed %} &middot; Completed{% endif %}</td>
+                {% else %}
                 <td>{{ item.get_item_type_display }}</td>
                 <td>{{ item.source }} · Reviewed</td>
+                {% endif %}
             </tr>
         {% endfor %}</tbody>
     </table>
 </div>
 {% else %}
+{% if show_course %}
+<div class="empty-state"><p>No assignments to show.</p></div>
+{% else %}
 <div class="empty-state"><p>No reviewed course items to show.</p><span>Upload a syllabus and review the extracted items to publish them here.</span></div>
+{% endif %}
 {% endif %}

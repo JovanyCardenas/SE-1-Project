@@ -1,40 +1,35 @@
-
 {% extends "base.html" %}
 
 {% block title %}My Courses | Spartan Planner{% endblock %}
 
 {% block content %}
-
-<section class="dashboard-header">
+<header class="planner-hero">
     <div>
-        <p class="eyebrow">Academic Planner</p>
         <h1>My Courses</h1>
-        <p class="dashboard-subtitle">
-            Manage your classes and keep your
-            course information organized.
-        </p>
+        <p>Open a course to see its syllabus items and deadlines.</p>
     </div>
-</section>
+    <a class="button" href="{% url 'academics:course_add' %}">Add or Join a Course</a>
+</header>
 
-<section class="dashboard-overview">
-    <article class="card">
-        <div class="card-heading">
-            <div>
-                <p class="card-label">Courses</p>
-                <h2>Your Courses</h2>
+{% if courses %}
+<ul class="course-catalog">
+    {% for course in courses %}
+    <li>
+        <a class="card course-tile" href="{% url 'academics:course_detail' course.pk %}">
+            <div class="course-tile-heading">
+                <span>{{ course.code }}</span>
+                <span>{{ course.get_semester_display }} {{ course.year }}</span>
             </div>
-        </div>
-
-        <p><a class="button" href="{% url 'academics:course_add' %}">Add or join a course</a></p>
-        {% for course in courses %}
-        <div class="course-list-item">
-            <h3><a href="{% url 'academics:course_detail' course.pk %}">{{ course }}</a></h3>
-            <p>{{ course.name }}</p>
-        </div>
-        {% empty %}
-        <div class="empty-state"><p>No courses added yet.</p><span>Add your course to start importing syllabus deadlines.</span></div>
-        {% endfor %}
-    </article>
+            <h2>{{ course.name }}</h2>
+            <p>Section {{ course.section }}</p>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<section class="card empty-state">
+    <p>No courses added yet.</p>
+    <span>Add or join a course to start tracking its deadlines.</span>
 </section>
-
+{% endif %}
 {% endblock %}

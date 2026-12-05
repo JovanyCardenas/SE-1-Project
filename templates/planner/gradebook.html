@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} Gradebook | Spartan Planner{% endblock %}
+{% block content %}
+<header class="dashboard-header">
+    <div>
+        <a href="{% url 'planner:gradebooks' %}">My Gradebooks</a>
+        <h1>{{ course.code }} Gradebook</h1>
+        <p class="dashboard-subtitle">{{ course.name }} · Your rubric and grades are private.</p>
+    </div>
+    <div class="button-row">
+        <a class="btn btn-secondary" href="{% url 'planner:grade_category_add' course.pk %}">Add Category</a>
+        {% if groups %}<a class="btn" href="{% url 'planner:grade_entry_add' course.pk %}">Add Grade Item</a>{% endif %}
+    </div>
+</header>
+
+{% if groups %}
+<section class="card dashboard-section">
+    <dl class="assignment-facts">
+        <div>
+            <dt>Current grade</dt>
+            <dd>{% if actual.percentage is not None %}{{ actual.percentage|floatformat:2 }}%{% else %}No weighted scores yet{% endif %}</dd>
+        </div>
+        <div>
+            <dt>What-if grade</dt>
+            <dd>{% if hypothetical.percentage is not None %}{{ hypothetical.percentage|floatformat:2 }}%{% else %}—{% endif %}</dd>
+        </div>
+        <div><dt>Graded weight</dt><dd>{{ actual.graded_weight|floatformat:-2 }}%</dd></div>
+        <div><dt>Rubric weight</dt><dd>{{ rubric_weight|floatformat:-2 }}%</dd></div>
+    </dl>
+    <p>Scores are weighted by category. Categories without scores are excluded from the current grade, and ungraded items are excluded from their category’s point total.</p>
+    {% if rubric_weight != 100 %}
+    <p class="text-muted">Your categories total {{ rubric_weight|floatformat:-2 }}%. Set the weights to match your syllabus for a comparable overall grade.</p>
+    {% endif %}
+</section>
+
+<form method="post">
+    {% csrf_token %}
+    {% if entries %}
+    <div class="card dashboard-section">
+        <h2>What-If Scores</h2>
+        <p>Enter hypothetical points in any row to preview your grade. Blank fields use the saved score. What-if scores aren’t saved.</p>
+        <div class="button-row">
+            <button class="btn" type="submit">Calculate What-If</button>
+            {% if hypothetical or request.method == 'POST' %}
+            <a class="btn btn-secondary" href="{% url 'planner:gradebook' course.pk %}">Clear What-If Scores</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="grade-groups">
+        {% for group in groups %}
+        <section class="card">
+            <div class="card-heading">
+                <div>
+                    <h2>{{ group.category.name }}</h2>
+                    <p class="text-muted">{{ group.category.weight|floatformat:-2 }}% weight{% if group.actual is not None %} · Current {{ group.actual|floatformat:2 }}%{% endif %}{% if group.hypothetical is not None %} · What-if {{ group.hypothetical|floatformat:2 }}%{% endif %}</p>
+                </div>
+                <a class="card-link" href="{% url 'planner:grade_category_edit' course.pk group.category.pk %}">Edit Category</a>
+            </div>
+            {% if group.rows %}
+            <div class="table-scroll">
+                <table class="deadline-table grade-table">
+                    <thead><tr><th scope="col">Item</th><th scope="col">Saved Points</th><th scope="col">Possible</th><th scope="col">What-If Points</th></tr></thead>
+                    <tbody>
+                        {% for row in group.rows %}
+                        <tr>
+                            <th scope="row"><a href="{% url 'planner:grade_entry_edit' course.pk row.item.pk %}">{{ row.item.title }}</a></th>
+                            <td>{% if row.item.score is not None %}{{ row.item.score|floatformat:-2 }}{% else %}Ungraded{% endif %}</td>
+                            <td>{{ row.item.points_possible|floatformat:-2 }}</td>
+                            <td>
+                                {{ row.input.errors }}
+                                <label class="grade-input-label" for="{{ row.input.id_for_label }}">{{ row.input.label }}</label>
+                                {{ row.input }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No grade items in this category yet.</p>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
+</form>
+{% else %}
+<section class="card empty-state">
+    <p>Add grading categories from your syllabus, such as Homework, Exams, or Projects.</p>
+</section>
+{% endif %}
+{% endblock %}

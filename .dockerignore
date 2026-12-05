@@ -7,3 +7,4 @@ db.sqlite3
 .env
 .DS_Store
 media/
+resource_uploads/

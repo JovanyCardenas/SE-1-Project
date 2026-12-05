@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Weekly Workload | Spartan Planner{% endblock %}
+{% block content %}
+<header class="dashboard-header">
+    <div>
+        <h1>Weekly Workload</h1>
+        <p class="dashboard-subtitle">Time estimates are grouped by due date. Completed personal assignments are excluded.</p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'dashboard' %}">Dashboard</a>
+</header>
+
+<section class="card dashboard-section">
+    <div class="card-heading">
+        <h2>{{ first|date:"M j, Y" }} – {{ last|date:"M j, Y" }}</h2>
+        <nav class="calendar-controls" aria-label="Workload week">
+            {% if previous %}<a class="btn btn-secondary btn-sm" href="?date={{ previous|date:'Y-m-d' }}">Previous</a>{% endif %}
+            <a class="btn btn-secondary btn-sm" href="{% url 'planner:workload' %}">This Week</a>
+            {% if following %}<a class="btn btn-secondary btn-sm" href="?date={{ following|date:'Y-m-d' }}">Next</a>{% endif %}
+        </nav>
+    </div>
+    <dl class="assignment-facts">
+        <div><dt>Estimated time</dt><dd>{{ total }}</dd></div>
+        <div><dt>Assignments without estimates</dt><dd>{{ unestimated }}</dd></div>
+    </dl>
+</section>
+
+<div class="assignment-list">
+    {% for day in days %}
+    <section class="card">
+        <div class="card-heading">
+            <h2>{{ day.date|date:"l, M j" }}</h2>
+            {% if day.rows %}<span>{{ day.total }} estimated</span>{% endif %}
+        </div>
+        {% if day.rows %}
+        <ul class="planner-courses">
+            {% for row in day.rows %}
+            <li class="workload-row">
+                {% if row.personal %}
+                <a href="{% url 'planner:task_detail' row.item.pk %}">{{ row.item.title }}</a>
+                {% else %}
+                <a href="{% url 'academics:assignment_detail' row.item.pk %}">{{ row.item.title }}</a>
+                {% endif %}
+                <span class="text-muted">{{ row.duration|default:"No estimate" }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted">Nothing due.</p>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Course Resources | Spartan Planner{% endblock %}
+
+{% block content %}
+<header class="planner-hero">
+    <div>
+        <h1>Course Resources</h1>
+        <p>Find study materials, useful links, and notes by course.</p>
+    </div>
+    {% if can_post_resource %}<a class="btn" href="{% url 'resource_create' %}">Post a Resource</a>{% endif %}
+</header>
+
+<form class="form resource-search" method="get" role="search">
+    <label for="resource-search">Course, resource title, or poster</label>
+    <div class="button-row">
+        <input id="resource-search" name="q" type="search" value="{{ search }}" maxlength="100">
+        <button class="btn" type="submit">Search</button>
+        {% if search %}<a class="card-link" href="{% url 'resources' %}">Clear</a>{% endif %}
+    </div>
+</form>
+
+{% if search %}
+<section class="dashboard-section" aria-labelledby="resource-results">
+    <h2 id="resource-results">Resource Results</h2>
+    <div class="assignment-list">
+        {% for item in result_page %}
+        <article class="card assignment-detail">
+            <h3><a href="{% url 'resource_folder' item.folder_id %}#resource-{{ item.pk }}">{{ item.title }}</a></h3>
+            <p class="text-muted">
+                {{ item.folder.code }}{% if item.author %} · Posted by {{ item.author.username }}{% endif %}
+                {% if item.file %} · File{% endif %}{% if item.url %} · Link{% endif %}
+                {% if not item.file and not item.url %} · Note{% endif %}
+            </p>
+            {% if item.description %}<p>{{ item.description|truncatechars:180 }}</p>{% endif %}
+        </article>
+        {% empty %}
+        <p class="text-muted">No resources match this search.</p>
+        {% endfor %}
+    </div>
+    {% if result_page.has_other_pages %}
+    <nav class="button-row" aria-label="Resource result pages">
+        {% if result_page.has_previous %}<a class="btn btn-secondary btn-sm" href="{% querystring page=result_page.previous_page_number %}">Previous</a>{% endif %}
+        {% if result_page.has_next %}<a class="btn btn-secondary btn-sm" href="{% querystring page=result_page.next_page_number %}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if folders %}
+<ul class="course-catalog">
+    {% for folder in folders %}
+    <li>
+        <a class="card course-tile" href="{% url 'resource_folder' folder.pk %}">
+            <div class="course-tile-heading">
+                <span>{{ folder.code }}</span>
+                <span>{{ folder.resource_count }} resource{{ folder.resource_count|pluralize }}</span>
+            </div>
+            <h2>{{ folder.name }}</h2>
+            {% if folder.description %}<p>{{ folder.description|truncatechars:150 }}</p>{% endif %}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<section class="card empty-state">
+    <p>{% if search %}No courses match your search.{% else %}No course folders have been published yet.{% endif %}</p>
+</section>
+{% endif %}
+{% endblock %}

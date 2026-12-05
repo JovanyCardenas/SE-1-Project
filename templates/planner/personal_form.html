@@ -1,4 +1,26 @@
-{% extends "base.html" %}{% block content %}
-<section class="card"><h1>{% if task.pk %}Edit{% else %}Add{% endif %} Personal Assignment</h1>
-<p>This assignment is private to your account.</p>
-<form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="button" type="submit">Save assignment</button> <a href="{% url 'planner:task_list' %}">Cancel</a></form></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{% if task.pk %}Edit{% else %}Add{% endif %} Assignment | Spartan Planner{% endblock %}
+{% block content %}
+<section class="dashboard-header">
+    <div>
+        <h1>{% if task.pk %}Edit{% else %}Add{% endif %} {% if shared %}Course{% else %}Personal{% endif %} Assignment</h1>
+        <p class="dashboard-subtitle">{% if shared %}Enrolled classmates can see your changes.{% else %}Only you can see this assignment.{% endif %}</p>
+    </div>
+</section>
+<section class="card assignment-detail">
+    <form method="post" class="form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="button-row">
+            <button class="button" type="submit">Save Assignment</button>
+            {% if shared %}
+            <a href="{% url 'academics:assignment_detail' task.pk %}">Cancel</a>
+            {% elif task.pk %}
+            <a href="{% url 'planner:task_detail' task.pk %}">Cancel</a>
+            {% else %}
+            <a href="{% url 'planner:task_list' %}">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

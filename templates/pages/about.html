@@ -1,42 +1,34 @@
-
 {% extends "base.html" %}
-
 {% block title %}About | Spartan Planner{% endblock %}
-
 {% block content %}
-<section class="content-section">
-
+<section class="about-intro">
+    <p class="eyebrow">Built at San Jose State University</p>
     <h1>About Spartan Planner</h1>
+    <p>Keep track of what is due across your courses, from the first reading to the final project. Spartan Planner brings syllabus deadlines and your own assignments into one calendar.</p>
+    {% if request.user.is_authenticated %}
+    <a class="button" href="{% url 'dashboard' %}">Open My Planner</a>
+    {% else %}
+    <a class="button" href="{% url 'register' %}">Create an Account</a>
+    {% endif %}
+</section>
 
-    <p>
-        Spartan Planner is a student-developed academic planning
-        application designed to help San José State University
-        students manage their coursework and stay organized.
-    </p>
+<section class="about-features" aria-label="Planner features">
+    <article class="card">
+        <h2>See what is due</h2>
+        <p>Scan upcoming deadlines on your dashboard or switch between Schedule, Week, and Month in the calendar.</p>
+    </article>
+    <article class="card">
+        <h2>Review syllabus dates</h2>
+        <p>Upload a syllabus and check extracted dates before publishing course items for enrolled classmates.</p>
+    </article>
+    <article class="card">
+        <h2>Plan your own work</h2>
+        <p>Add private assignments, notes, and resource links for the work you want to keep track of yourself.</p>
+    </article>
+</section>
 
-    <h2>Our Purpose</h2>
-
-    <p>
-        Our goal is to make academic planning easier by providing
-        a centralized place to manage courses, assignments,
-        exams, and important deadlines.
-    </p>
-
-    <h2>What Spartan Planner Offers</h2>
-
-    <p>
-        Students can organize their courses, track upcoming
-        assignments, view their academic calendar, and
-        upload syllabi to help manage their schedules.
-    </p>
-
-    <h2>Developed by Students, for Students</h2>
-
-    <p>
-        Spartan Planner is being developed as part of the
-        CMPE 131 Software Engineering I course at
-        San José State University.
-    </p>
-
+<section class="about-project">
+    <h2>A student-built project</h2>
+    <p>Spartan Planner began in CMPE 131, Software Engineering I, at San Jose State University.</p>
 </section>
 {% endblock %}

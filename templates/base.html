@@ -1,7 +1,7 @@
 {% load static %}
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ planner_theme|default:'system' }}">
 <head>
 
     <!-- PWA Functionality Code -->
@@ -31,7 +31,7 @@
                 (Original Superuser: {{ original_user.username }})
             {% endif %}
         </div>
-        <a href="{% url 'stop_impersonation' %}" style="background-color: #dc2626; color: white; padding: 5px 12px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 12px; transition: background 0.2s;">
+        <a href="{% url 'stop_impersonation' %}" class="btn btn-sm">
             Exit Impersonation &rarr;
         </a>
     </div>
@@ -39,11 +39,7 @@
 
     <!-- Global Site Announcement Banner -->
     {% if active_banner %}
-    <div style="padding: 10px 16px; text-align: center; font-size: 14px; font-weight: 500; border-bottom: 1px solid rgba(0,0,0,0.05);
-        {% if active_banner.banner_type == 'danger' %} background-color: #fee2e2; color: #991b1b;
-        {% elif active_banner.banner_type == 'warning' %} background-color: #fef3c7; color: #92400e;
-        {% elif active_banner.banner_type == 'success' %} background-color: #dcfce7; color: #166534;
-        {% else %} background-color: #e0e7ff; color: #3730a3; {% endif %}">
+    <div class="site-banner site-banner-{{ active_banner.banner_type }}" role="region" aria-label="Site announcement">
         {{ active_banner.message }}
     </div>
     {% endif %}
