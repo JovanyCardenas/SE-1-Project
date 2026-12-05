@@ -1,23 +1,46 @@
 {% extends "base.html" %}
-
-{% block title %}Profile | Student Project{% endblock %}
-
+{% block title %}Profile | Spartan Planner{% endblock %}
 {% block content %}
-<section class="content-section">
-    <h1>Your Profile</h1>
-
-    <p><strong>Username:</strong> {{ request.user.username }}</p>
-    <p><strong>Email:</strong> {{ request.user.email }}</p>
-    {% if request.user.email != request.user.profile.school_email %}
-    <p><strong>School Email:</strong> {{ request.user.profile.school_email }}</p>
-    {% endif %}
-    <p><strong>Display Name:</strong> {{ request.user.profile.display_name }}</p>
-    <p><strong>Major:</strong> {{ request.user.profile.major }}</p>
-    <p><strong>Year:</strong> {{ request.user.profile.get_year_display }}</p>
-    <p><strong>Graduation Year:</strong> {{ request.user.profile.graduation_year }}</p>
-    <p><strong>Discord:</strong> {{ request.user.profile.discord_username }}</p>
-    <p><strong>Bio:</strong> {{ request.user.profile.bio }}</p>
-
+{% with profile=request.user.profile %}
+<section class="card profile-header">
+    <div class="profile-identity">
+        <span class="profile-avatar" aria-hidden="true">{{ profile.display_name|default:request.user.username|slice:":1"|upper }}</span>
+        <div>
+            <h1>{{ profile.display_name|default:request.user.username }}</h1>
+            <p class="text-muted">@{{ request.user.username }}</p>
+        </div>
+    </div>
     <a class="button" href="{% url 'edit_profile' %}">Edit Profile</a>
 </section>
+
+<div class="preferences-grid profile-content">
+    <section class="card">
+        <h2>Academic Details</h2>
+        <dl class="profile-facts">
+            <div><dt>Major</dt><dd>{{ profile.major|default:"Not set" }}</dd></div>
+            <div><dt>Class standing</dt><dd>{{ profile.get_year_display|default:"Not set" }}</dd></div>
+            <div><dt>Graduation year</dt><dd>{{ profile.graduation_year|default_if_none:"Not set" }}</dd></div>
+        </dl>
+    </section>
+    <section class="card">
+        <h2>Contact</h2>
+        <dl class="profile-facts">
+            <div><dt>Account email</dt><dd>{{ request.user.email|default:"Not set" }}</dd></div>
+            {% if profile.school_email and profile.school_email != request.user.email %}
+            <div><dt>School email</dt><dd>{{ profile.school_email }}</dd></div>
+            {% endif %}
+            {% if profile.discord_username %}
+            <div><dt>Discord</dt><dd>{{ profile.discord_username }}</dd></div>
+            {% endif %}
+            {% if profile.linkedin_url %}
+            <div><dt>LinkedIn</dt><dd><a href="{{ profile.linkedin_url }}">{{ profile.linkedin_url }}</a></dd></div>
+            {% endif %}
+        </dl>
+    </section>
+    <section class="card profile-bio">
+        <h2>Bio</h2>
+        {% if profile.bio %}{{ profile.bio|linebreaks }}{% else %}<p class="text-muted">No bio added yet.</p>{% endif %}
+    </section>
+</div>
+{% endwith %}
 {% endblock %}

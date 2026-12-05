@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if record.pk %}Edit{% else %}Add{% endif %} {{ kind }} | Spartan Planner{% endblock %}
+{% block content %}
+<header class="dashboard-header">
+    <div>
+        <a href="{% url 'planner:gradebook' course.pk %}">{{ course.code }} Gradebook</a>
+        <h1>{% if record.pk %}Edit{% else %}Add{% endif %} {{ kind }}</h1>
+    </div>
+</header>
+<section class="card assignment-detail">
+    <form class="form" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="button-row">
+            <button class="btn" type="submit">Save {{ kind }}</button>
+            <a class="btn btn-secondary" href="{% url 'planner:gradebook' course.pk %}">Cancel</a>
+            {% if record.pk %}
+            <button class="btn btn-secondary" type="submit" name="action" value="delete" formnovalidate
+                    onclick="return confirm('Remove this from your gradebook?')">Delete</button>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

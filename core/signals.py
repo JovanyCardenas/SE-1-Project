@@ -9,13 +9,8 @@ DEFAULT_TOGGLES = [
         "is_active": True,
     },
     {
-        "name": "Student Education Plan (CSEP)",
-        "slug": "enable_sep",
-        "is_active": True,
-    },
-    {
         "name": "Course Resource Hub",
-        "slug": "enable_hub",
+        "slug": FeatureToggle.RESOURCE_HUB,
         "is_active": True,
     },
     {
@@ -24,8 +19,8 @@ DEFAULT_TOGGLES = [
         "is_active": False,
     },
     {
-        "name": "Household Demo Module",
-        "slug": "households",
+        "name": "Google Calendar Sync",
+        "slug": FeatureToggle.GOOGLE_CALENDAR_SYNC,
         "is_active": False,
     },
 ]

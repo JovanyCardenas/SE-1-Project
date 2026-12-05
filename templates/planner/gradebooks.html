@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My Gradebooks | Spartan Planner{% endblock %}
+{% block content %}
+<header class="planner-hero">
+    <div>
+        <h1>My Gradebooks</h1>
+        <p>Track scores, set grading weights, and preview what-if grades for your courses.</p>
+    </div>
+</header>
+{% if books %}
+<ul class="course-catalog">
+    {% for book in books %}
+    {% with course=book.course %}
+    <li>
+        <a class="card course-tile" href="{% url 'planner:gradebook' course.pk %}">
+            <div class="course-tile-heading">
+                <span>{{ course.code }}</span>
+                <span>{{ course.get_semester_display }} {{ course.year }}</span>
+            </div>
+            <h2>{{ course.name }}</h2>
+            <p>Section {{ course.section }}{% if book.percentage is not None %} · Current grade {{ book.percentage|floatformat:2 }}%{% endif %}</p>
+        </a>
+    </li>
+    {% endwith %}
+    {% endfor %}
+</ul>
+{% else %}
+<section class="card empty-state">
+    <p>Join a course to start a gradebook.</p>
+    <a href="{% url 'academics:course_add' %}">Add or Join a Course</a>
+</section>
+{% endif %}
+{% endblock %}

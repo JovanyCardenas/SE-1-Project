@@ -1,11 +1,41 @@
 import re
+from codecs import getincrementaldecoder
+from pathlib import PurePath
 
 from django import forms
+from django.core.validators import URLValidator
 from django.forms import BaseFormSet, formset_factory
 from django.utils import timezone
 
-from .models import Course, CourseAssignment
+from .models import Course, CourseAssignment, CourseResource, limit_course_resource_size
 from .parser import MAX_BYTES, MAX_CANDIDATES
+
+
+class AssignmentResourceForm(forms.ModelForm):
+    resource_links = forms.CharField(
+        required=False, max_length=2500, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Enter one full http:// or https:// link per line.",
+    )
+
+    def clean_resource_links(self):
+        validate_url = URLValidator(schemes=["http", "https"])
+        links = []
+        for line in self.cleaned_data["resource_links"].splitlines():
+            link = line.strip()
+            if link:
+                validate_url(link)
+                links.append(link)
+        return "\n".join(links)
+
+
+class CourseAssignmentForm(AssignmentResourceForm):
+    class Meta:
+        model = CourseAssignment
+        fields = ["title", "item_type", "due_date", "notes", "resource_links"]
+        widgets = {
+            "due_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 5}),
+        }
 
 
 class CourseForm(forms.Form):
@@ -90,3 +120,51 @@ ReviewFormSet = formset_factory(
     CandidateForm, formset=CandidateFormSet, extra=0,
     max_num=MAX_CANDIDATES, absolute_max=MAX_CANDIDATES, validate_max=True,
 )
+
+
+class StudentResourceForm(forms.ModelForm):
+    course = forms.ModelChoiceField(queryset=Course.objects.none())
+    confirm_public = forms.BooleanField(
+        label="I confirm this resource can be shared publicly.",
+    )
+
+    class Meta:
+        model = CourseResource
+        fields = ("course", "title", "description", "url", "file", "confirm_public")
+        widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+        help_texts = {"file": "PDF, PNG, JPG, or UTF-8 text, up to 25 MB."}
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["course"].queryset = Course.objects.filter(enrollments__user=user)
+
+    def clean_file(self):
+        upload = self.cleaned_data.get("file")
+        if not upload:
+            return upload
+        limit_course_resource_size(upload)
+        suffix = PurePath(upload.name).suffix.lower()
+        signatures = {
+            ".pdf": b"%PDF-",
+            ".png": b"\x89PNG\r\n\x1a\n",
+            ".jpg": b"\xff\xd8\xff",
+            ".jpeg": b"\xff\xd8\xff",
+        }
+        try:
+            if suffix in signatures:
+                signature = signatures[suffix]
+                if upload.read(len(signature)) == signature:
+                    return upload
+            elif suffix == ".txt":
+                decoder = getincrementaldecoder("utf-8")()
+                for chunk in upload.chunks():
+                    if "\x00" in decoder.decode(chunk):
+                        break
+                else:
+                    decoder.decode(b"", final=True)
+                    return upload
+        except UnicodeDecodeError:
+            pass
+        finally:
+            upload.seek(0)
+        raise forms.ValidationError("Choose a valid PDF, PNG, JPG, or UTF-8 text file.")

@@ -447,6 +447,69 @@ class SyllabusWorkflowTests(TestCase):
             self.assertNotContains(self.client.get(reverse(name)), "Homework 1")
             self.assertNotContains(self.client.get(reverse(name)), "CMPE131")
 
+    def test_publisher_can_edit_shared_assignment_without_changing_syllabus_provenance(self):
+        draft = self.draft("Homework 1 - 9/15/2026")
+        self.client.post(self.review_url(draft), self.review_data(draft))
+        item = CourseAssignment.objects.get()
+        detail = reverse("academics:assignment_detail", args=[item.pk])
+        edit = reverse("academics:assignment_edit", args=[item.pk])
+        changes = {
+            "title": "Updated Homework",
+            "item_type": item.item_type,
+            "due_date": "2026-09-16",
+            "notes": "Read the updated instructions.",
+            "resource_links": "https://example.com/instructions",
+        }
+        self.assertRedirects(self.client.post(edit, changes), detail)
+        self.assertContains(self.client.get(detail), changes["resource_links"])
+        updated = CourseAssignment.objects.get(pk=item.pk)
+        self.assertEqual(updated.title, changes["title"])
+        self.assertEqual(updated.fingerprint, item.fingerprint)
+        self.assertEqual(updated.source_import_id, draft.pk)
+        self.assertEqual(updated.schedule_details, item.schedule_details)
+
+        self.client.force_login(self.other)
+        self.assertContains(self.client.get(detail), changes["notes"])
+        self.assertEqual(self.client.get(edit).status_code, 403)
+        self.assertEqual(self.client.post(edit, changes).status_code, 403)
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+
+    def test_calendar_views_use_only_dated_items_from_enrolled_courses(self):
+        draft = self.draft("Homework 1 - 9/15/2026")
+        self.client.post(self.review_url(draft), self.review_data(draft))
+        url = reverse("calendar")
+        for view in ("week", "month"):
+            with self.subTest(view=view):
+                params = {"view": view, "date": "2026-09-15"}
+                self.client.force_login(self.user)
+                self.assertContains(self.client.get(url, params), "Homework 1")
+                self.assertNotContains(
+                    self.client.get(url, {**params, "date": "2026-10-01"}),
+                    "Homework 1",
+                )
+                self.client.force_login(self.outsider)
+                self.assertNotContains(self.client.get(url, params), "Homework 1")
+                self.client.logout()
+                self.assertEqual(self.client.get(url, params).status_code, 302)
+
+    def test_calendar_navigation_crosses_year_and_today_resets_period(self):
+        url = reverse("calendar")
+        cases = (
+            ("week", "2026-12-31", "2026-12-21", "2027-01-04"),
+            ("month", "2026-12-31", "2026-11-30", "2027-01-01"),
+        )
+        for view, selected, previous, following in cases:
+            with self.subTest(view=view):
+                response = self.client.get(url, {"view": view, "date": selected})
+                self.assertContains(response, f'href="?view={view}&amp;date={previous}"')
+                self.assertContains(response, f'href="?view={view}&amp;date={following}"')
+                self.assertContains(response, f'href="?view={view}">Today</a>')
+                today = self.client.get(url, {"view": view})
+                self.assertContains(today, 'aria-current="date"')
+                invalid = self.client.get(url, {"view": view, "date": "invalid"})
+                self.assertEqual(invalid.context["selected"], today.context["selected"])
+
     def test_publish_rolls_back_if_an_insert_fails(self):
         draft = self.draft("Homework 1 - 9/15/2026\nQuiz 1 - 9/16/2026")
         original = CourseAssignment.objects.get_or_create

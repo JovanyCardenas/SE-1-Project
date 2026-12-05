@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}{{ folder.code }} Resources | Spartan Planner{% endblock %}
+
+{% block content %}
+<header class="planner-hero">
+    <div>
+        <a href="{% url 'resources' %}">All Course Resources</a>
+        <h1>{{ folder.code }} · {{ folder.name }}</h1>
+        {% if folder.description %}<p>{{ folder.description|linebreaksbr }}</p>{% endif %}
+    </div>
+    {% if can_post_resource %}<a class="btn" href="{% url 'resource_create' %}">Post a Resource</a>{% endif %}
+</header>
+
+<div class="assignment-list">
+    {% for item in resources %}
+    <article id="resource-{{ item.pk }}" class="card assignment-detail">
+        <h2>{{ item.title }}</h2>
+        <p class="text-muted">{% if item.author %}Posted by {{ item.author.username }} · {% endif %}{{ item.created_at|date:"M j, Y" }}</p>
+        {% if item.description %}{{ item.description|linebreaks }}{% endif %}
+        {% if item.url or item.file %}
+        <div class="button-row">
+            {% if item.url %}<a class="btn btn-secondary" href="{{ item.url }}">Open Link</a>{% endif %}
+            {% if item.file %}<a class="btn btn-secondary" href="{% url 'resource_download' folder.pk item.pk %}">Download File</a>{% endif %}
+        </div>
+        {% endif %}
+    </article>
+    {% empty %}
+    <div class="card empty-state"><p>No resources have been published for this course yet.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

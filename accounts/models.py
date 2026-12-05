@@ -11,7 +11,27 @@ class Profile(models.Model):
         ("other", "Other"),
     ]
 
+    class Theme(models.TextChoices):
+        SYSTEM = "system", "Follow device"
+        LIGHT = "light", "Light"
+        DARK = "dark", "Dark"
+
+    class CalendarView(models.TextChoices):
+        SCHEDULE = "schedule", "Schedule"
+        WEEK = "week", "Week"
+        MONTH = "month", "Month"
+
+    class ReminderSource(models.TextChoices):
+        ALL = "all", "Personal and shared assignments"
+        PERSONAL = "personal", "Personal assignments"
+        COURSES = "courses", "Shared course items"
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    email_reminders_enabled = models.BooleanField(default=False)
+    reminder_days = models.JSONField(default=list, blank=True)
+    reminder_source = models.CharField(max_length=8, choices=ReminderSource.choices, default=ReminderSource.ALL)
+    theme = models.CharField(max_length=6, choices=Theme.choices, default=Theme.SYSTEM)
+    calendar_view = models.CharField(max_length=8, choices=CalendarView.choices, default=CalendarView.SCHEDULE)
     display_name = models.CharField(max_length=100, blank=True)
     school_email = models.EmailField(blank=True)
     major = models.CharField(max_length=100, blank=True)

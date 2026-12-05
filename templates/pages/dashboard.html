@@ -1,110 +1,76 @@
-
 {% extends "base.html" %}
 
 {% block title %}Dashboard | Spartan Planner{% endblock %}
 
 {% block content %}
-
-<!-- Dashboard Header -->
-<section class="dashboard-header">
+<header class="planner-hero">
     <div>
-        <p class="eyebrow">Spartan Academic Planner</p>
-
-        <h1>
-            Welcome{% if request.user.first_name %},
-            {{ request.user.first_name }}{% endif %}!
-        </h1>
-
-        <p class="dashboard-subtitle">
-            Stay organized and keep track of your upcoming deadlines.
-        </p>
+        <h1>Welcome{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}!</h1>
+        <p>See what’s due and pick up where you left off.</p>
     </div>
-</section>
+    <div class="button-row">
+        <a class="btn" href="{% url 'planner:task_new' %}">Add Assignment</a>
+        <a class="btn btn-secondary" href="{% url 'calendar' %}">Open Calendar</a>
+        <a class="btn btn-secondary" href="{% url 'planner:workload' %}">Weekly Workload</a>
+        <a class="btn btn-secondary" href="{% url 'planner:gradebooks' %}">Gradebook</a>
+    </div>
+</header>
 
-
-<!-- Dashboard Overview -->
-<section class="dashboard-overview">
-
-    <!-- Upcoming Assignments -->
-    <article class="card">
+<div class="dashboard-overview planner-overview">
+    <section class="card" aria-labelledby="upcoming-heading">
         <div class="card-heading">
-            <div>
-                <p class="card-label">Planner</p>
-                <h2>Upcoming Course Items</h2>
-                <a href="{% url 'planner:task_list' %}">My personal assignments</a>
+            <h2 id="upcoming-heading">Upcoming Course Items</h2>
+            <div class="button-row">
+                <a href="{% url 'planner:task_list' %}" class="card-link">Personal Assignments</a>
+                <a href="{% url 'calendar' %}?view=schedule" class="card-link">Assignment Schedule</a>
             </div>
-
-            <a href="{% url 'calendar' %}" class="card-link">View All</a>
         </div>
+        {% if assignments %}
+        <ul class="planner-agenda">
+            {% for item in assignments %}
+            <li>
+                <time class="agenda-date" datetime="{{ item.due_date|date:'Y-m-d' }}">
+                    <span>{{ item.due_date|date:"M" }}</span>
+                    <strong>{{ item.due_date|date:"j" }}</strong>
+                </time>
+                <div>
+                    {% if item.owner_id %}
+                    <a href="{% url 'planner:task_detail' item.pk %}">{{ item.title }}</a>
+                    <p>Personal assignment{% if item.course %} · {{ item.course.code }}{% endif %}</p>
+                    {% else %}
+                    <a href="{% url 'academics:assignment_detail' item.pk %}">{{ item.title }}</a>
+                    <p>{{ item.course.code }} · {{ item.get_item_type_display }}</p>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state"><p>No upcoming deadlines.</p></div>
+        {% endif %}
+    </section>
 
-        {% include "academics/assignment_list.html" with show_course=True %}
-    </article>
-
-
-    <!-- My Courses -->
-    <article class="card">
+    <section class="card" aria-labelledby="courses-heading">
         <div class="card-heading">
-            <div>
-                <p class="card-label">Courses</p>
-                <h2>My Courses</h2>
-            </div>
-
-            <a href="{% url 'course_list' %}" class="card-link">View All</a>
+            <h2 id="courses-heading">My Courses</h2>
+            <a href="{% url 'course_list' %}" class="card-link">All Courses</a>
         </div>
-
-        {% for course in courses %}
-        <p><a href="{% url 'academics:course_detail' course.pk %}">{{ course }}</a></p>
-        {% empty %}
-        <div class="empty-state"><p>No courses added yet.</p><span>Add your courses to organize shared deadlines.</span></div>
-        {% endfor %}
-    </article>
-
-</section>
-
-
-<!-- Quick Actions -->
-<section class="dashboard-section">
-
-    <div class="section-heading">
-        <h2>Quick Actions</h2>
-        <p>Get started with your academic planner.</p>
-    </div>
-
-    <div class="quick-action-grid">
-
-        <!-- Add Course -->
-        <a href="{% url 'academics:course_add' %}" class="quick-action-card">
-            <div class="quick-action-icon">+</div>
-            <div>
-                <h3>Add Course</h3>
-                <p>
-                    Add a course to your planner.
-                </p>
-            </div>
-        </a>
-
-        <!-- Add Assignment -->
-        <a href="{% url 'planner:task_new' %}" class="quick-action-card">
-            <div class="quick-action-icon">✓</div>
-            <div>
-                <h3>Add Assignment</h3>
-                <p>
-                    Create an assignment or exam.
-                </p>
-            </div>
-        </a>
-
-        <!-- Upload Syllabus -->
-        <a href="{% url 'upload_syllabus' %}"
-        class="quick-action-card">
-            <div class="quick-action-icon">↑</div>
-            <div>
-                <h3>Upload Syllabus</h3>
-                <p>Import course information and deadlines.</p>
-            </div>
-        </a>
-
-    </div>
-</section>
-
+        {% if courses %}
+        <ul class="planner-courses">
+            {% for course in courses %}
+            <li>
+                <a href="{% url 'academics:course_detail' course.pk %}">{{ course.code }} · {{ course.name }}</a>
+                <p>Section {{ course.section }} · {{ course.get_semester_display }} {{ course.year }}</p>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-state"><p>No courses added yet.</p></div>
+        {% endif %}
+        <div class="button-row planner-course-actions">
+            <a class="btn btn-secondary btn-sm" href="{% url 'academics:course_add' %}">Add Course</a>
+            <a class="btn btn-secondary btn-sm" href="{% url 'upload_syllabus' %}">Upload Syllabus</a>
+        </div>
+    </section>
+</div>
 {% endblock %}

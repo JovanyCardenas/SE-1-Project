@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} | Spartan Planner{% endblock %}
+{% block content %}
+<section class="dashboard-header">
+    <div>
+        {% if personal %}
+        <a href="{% url 'planner:task_list' %}">My Personal Assignments</a>
+        {% else %}
+        <a href="{% url 'academics:course_detail' item.course_id %}">{{ item.course }}</a>
+        {% endif %}
+        <h1>{{ item.title }}</h1>
+    </div>
+    <div class="button-row">
+        {% if personal %}
+        <a class="btn" href="{% url 'planner:task_edit' item.pk %}">Edit Assignment</a>
+        <a class="btn btn-secondary" href="{% url 'planner:task_delete' item.pk %}">Delete</a>
+        {% elif can_edit %}
+        <a class="btn" href="{% url 'academics:assignment_edit' item.pk %}">Edit Assignment</a>
+        {% endif %}
+    </div>
+</section>
+
+<article class="card assignment-detail">
+    <dl class="assignment-facts">
+        <div>
+            <dt>Due date</dt>
+            <dd>{% if item.due_date %}<time datetime="{{ item.due_date|date:'Y-m-d' }}">{{ item.due_date|date:"F j, Y" }}</time>{% else %}No due date{% endif %}</dd>
+        </div>
+        <div>
+            <dt>{% if personal %}Status{% else %}Type{% endif %}</dt>
+            <dd>{% if personal %}{% if item.completed %}Completed{% else %}Open{% endif %}{% else %}{{ item.get_item_type_display }}{% endif %}</dd>
+        </div>
+        {% if personal and item.course %}
+        <div><dt>Course</dt><dd>{{ item.course }}</dd></div>
+        {% endif %}
+    </dl>
+
+    <section class="assignment-section">
+        <div class="card-heading">
+            <h2>My Time Estimate</h2>
+            <a class="card-link" href="{% url 'planner:workload' %}{% if item.due_date %}?date={{ item.due_date|date:'Y-m-d' }}{% endif %}">Weekly Workload</a>
+        </div>
+        {% if personal %}
+            <p>{% if item.estimated_minutes %}{{ item.estimated_minutes }} minutes{% else %}No estimate yet. Set one in Edit Assignment.{% endif %}</p>
+        {% else %}
+            <form class="form workload-estimate-form" method="post">
+                {% csrf_token %}
+                {{ estimate_form.as_p }}
+                <button class="btn btn-secondary" type="submit">Save Estimate</button>
+            </form>
+        {% endif %}
+    </section>
+    {% if item.course_id and not personal %}
+    <section class="assignment-section">
+        <a href="{% url 'planner:gradebook' item.course_id %}">Open My Course Gradebook</a>
+    </section>
+    {% endif %}
+    <section class="assignment-section">
+        <h2>Notes</h2>
+        {% if item.notes %}{{ item.notes|linebreaks }}{% else %}<p class="text-muted">No notes added.</p>{% endif %}
+    </section>
+    <section class="assignment-section">
+        <h2>Resource Links</h2>
+        <ul class="assignment-resources">
+            {% for link in resources %}<li><a href="{{ link }}">{{ link }}</a></li>{% endfor %}
+        </ul>
+        {% if not resources %}<p class="text-muted">No resource links added.</p>{% endif %}
+    </section>
+    {% if not personal %}
+    <section class="assignment-section">
+        <h2>Syllabus Reference</h2>
+        {% if item.source_page %}<p>Page {{ item.source_page }}</p>{% endif %}
+        {% if item.schedule_details.date_text %}<p>Original timing {{ item.schedule_details.date_text }}</p>{% endif %}
+        {% if item.schedule_details.time_text %}<p>Time in syllabus {{ item.schedule_details.time_text }}</p>{% endif %}
+        {% if item.schedule_details.reading_text %}<p>Reading {{ item.schedule_details.reading_text }}</p>{% endif %}
+        {% if item.source_text %}<blockquote>{{ item.source_text }}</blockquote>{% endif %}
+    </section>
+    {% endif %}
+</article>
+{% endblock %}

@@ -21,9 +21,9 @@ This iteration has not been pushed or deployed.
 
 Implemented: account registration/login and profiles; admin controls; SJSU course creation/joining;
 text-PDF syllabus extraction; private editable review drafts; publishing verified dated or undated
-course items; and course, dashboard, and calendar-list views. The parser identifies assessments and
+course items; and course, dashboard, and schedule, week, and month calendar views. The parser identifies assessments and
 class schedules, and retains grading, meeting, and course information as private reference findings.
-All extraction runs locally, without an external AI API. An older household module also remains.
+All extraction runs locally, without an external AI API.
 
 To try syllabus parsing, sign in, open **Courses → Add or join a course**, then **Upload syllabus**.
 Review the extracted rows and click **Publish selected items**. No assignments are created before review.
@@ -31,8 +31,7 @@ Run `python manage.py migrate` after installing dependencies to create the acade
 
 See [Syllabus Parsing](docs/SYLLABUS_PARSING.md) for supported formats, limits, and test instructions. Extraction is
 heuristic and requires human review; it is not validated for arbitrary syllabi.
-Personal grades, shared grading settings, messaging, OCR, and calendar synchronization
-are still planned. The calendar shows an ordered list of dated items, not a month-grid or external sync.
+Personal grades, shared grading settings, messaging, OCR, and importing external calendar events are still planned.
 
 ## Core Idea
 
@@ -91,15 +90,70 @@ Items that were not generated from the syllabus should be clearly marked by thei
 
 ### Calendar Integration
 
-SAP is planned to support calendar importing and **two-way synchronization**, beginning with Google Calendar.
+In **Settings → Calendar Exports**, choose all dated assignments, personal assignments, or shared
+items from enrolled courses. **Download .ics** creates a snapshot for Apple Calendar, Outlook,
+Google Calendar, and other apps that import iCalendar files. Downloading again creates a new
+snapshot. In Google Calendar on a computer, open **Settings → Import & export**, select the file,
+and choose the destination calendar. This workflow does not need a Google Cloud project or OAuth
+credentials. Import into a separate calendar if you want to replace a previous snapshot easily.
 
-With two-way synchronization:
+Google Calendar export sends titles, due dates, and course labels as all-day events to a dedicated
+**Spartan Planner** calendar. Private notes and resource links stay in the planner. Connect your Google
+account and use **Sync Now** to reflect changed or removed assignments. Make edits in Spartan Planner.
+Disconnecting stops future exports and leaves the existing calendar in Google. You can remove it or
+revoke Spartan Planner’s Google access from your Google account.
 
-- Events created or changed in a linked Google Calendar can appear in SAP.
-- Events or assignments created or changed in SAP can appear in the selected Google Calendar.
-- External event IDs will be tracked to avoid duplicate items.
-- Sync conflicts should be detected instead of silently overwriting data.
-- Standard `.ics` export/subscription may also be supported for other calendar applications.
+To enable optional Google Calendar sync:
+
+1. Enable the Google Calendar API in Google Cloud and create a **Web application** OAuth client.
+   Configure the OAuth consent screen and add test users while testing. Register the exact redirect
+   URI, such as `http://127.0.0.1:8000/settings/calendar/google/callback/` for local development.
+   Use your deployed HTTPS origin for production.
+2. Set `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`,
+   `GOOGLE_CALENDAR_REDIRECT_URI`, and `GOOGLE_CALENDAR_TOKEN_KEY` in your environment.
+   Generate a dedicated token encryption key with
+   `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+   Keep the key stable and private. Changing it requires users to reconnect. Run
+   `python manage.py migrate` after installing the requirements.
+3. As a superuser, enable **Google Calendar Sync** under **Staff → Feature Toggles**. It is off by
+   default. Turning it off pauses new syncs. Calendar file downloads remain available.
+4. For periodic exports, schedule `python manage.py sync_google_calendars` in the same
+   environment as the web app. Users can also sync manually from Settings.
+
+### Weekly workload and gradebooks
+
+Set **Estimated time (minutes)** when editing a personal assignment or under **My Time Estimate**
+on a shared course item. Open **Weekly Workload** from the dashboard to see the due-date totals and
+assignments that still need estimates.
+
+Open **Gradebook** and select a course. Create categories and set their weights from the syllabus,
+then add scored or ungraded items. You can link shared or personal assignments or enter a manual item.
+The gradebook calculates each category by points earned over points possible, then applies the category
+weights across scored categories. Use **What-If Scores** to try alternate points without saving them.
+
+### Assignment email reminders
+
+In **Settings → Email Reminders**, opt in, choose personal assignments, shared course items, or both,
+and pick one or more reminder times. The planner sends a single digest to your account email on days
+with matching assignments. Completed personal tasks and undated items are excluded.
+
+To enable delivery, set the existing SMTP environment variables, configure DEFAULT_FROM_EMAIL for a
+sender your provider accepts, and set EMAIL_REMINDERS_ENABLED=True. Schedule
+python manage.py send_assignment_reminders daily in the same environment as the web app.
+The command uses the application's current date (UTC by default). Use
+python manage.py send_assignment_reminders --dry-run for a count without sending email.
+
+### Public course resources
+
+The Resources page is available without an account while **Course Resource Hub** is enabled.
+Signed-in students can post a file, link, or note for a course they are enrolled in. Their
+username appears on the public resource. Visitors can search by course, resource title, or author.
+Use **Django Admin → Academics → Course resource folders** and **Course resources** to manage
+folders and unpublish items.
+
+Uploaded files are limited to 25 MB and stored in resource_uploads by default. For deployment,
+set COURSE_RESOURCE_ROOT to a persistent storage directory outside the public media and static
+roots. Use a storage path accessible to each web process serving downloads.
 
 ### Classmates, Privacy, and Communication
 
@@ -243,7 +297,14 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Create a `.env` file using `.env.example` as a guide.
+Copy `.env.example` to `.env` and generate a unique Django secret key:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Paste the output into `SECRET_KEY` in `.env`. The local defaults use SQLite.
+Email reminders, Google Calendar sync, and automatic admin creation are optional.
 
 Run migrations:
 

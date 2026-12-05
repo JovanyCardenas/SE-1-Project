@@ -20,10 +20,13 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 
+admin.site.site_header = "Spartan Planner Administration"
+admin.site.site_title = "Spartan Planner Admin"
+admin.site.index_title = "Database Administration"
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
-    path("household/", include("households.urls")),
     path("planner/", include("planner.urls")),
     path("academics/", include("academics.urls")),
     path("", include("core.urls")),

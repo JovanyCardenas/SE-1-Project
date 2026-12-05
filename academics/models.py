@@ -1,7 +1,10 @@
 import uuid
+from pathlib import PurePath
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.files.storage import storages
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
 
 
@@ -69,6 +72,8 @@ class CourseAssignment(models.Model):
     item_type = models.CharField(max_length=20, choices=Kind.choices)
     due_date = models.DateField(null=True, blank=True)
     schedule_details = models.JSONField(default=dict, blank=True)
+    notes = models.TextField(blank=True, max_length=2000)
+    resource_links = models.TextField(blank=True, max_length=2500)
     source = models.CharField(max_length=20, default="SYLLABUS", editable=False)
     source_import = models.ForeignKey(SyllabusImport, on_delete=models.SET_NULL, null=True, related_name="assignments")
     source_text = models.TextField(blank=True)
@@ -80,6 +85,64 @@ class CourseAssignment(models.Model):
     class Meta:
         ordering = ["due_date", "title"]
         constraints = [models.UniqueConstraint(fields=["course", "fingerprint"], name="unique_syllabus_assignment")]
+
+    def __str__(self):
+        return self.title
+
+
+class CourseResourceFolder(models.Model):
+    code = models.CharField(max_length=30, unique=True, help_text="For example, CMPE 131.")
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    is_published = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["code"]
+
+    def clean(self):
+        super().clean()
+        self.code = " ".join(self.code.upper().split())
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+def course_resource_storage():
+    return storages["course_resources"]
+
+
+def course_resource_path(instance, filename):
+    return f"{uuid.uuid4().hex}/{PurePath(filename).name}"
+
+
+def limit_course_resource_size(file):
+    if file.size > 25 * 1024 * 1024:
+        raise ValidationError("Files must be 25 MB or smaller.")
+
+
+class CourseResource(models.Model):
+    folder = models.ForeignKey(CourseResourceFolder, on_delete=models.CASCADE, related_name="resources")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="posted_course_resources",
+    )
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True, help_text="Add notes or describe the file or link.")
+    url = models.URLField(blank=True, validators=[URLValidator(schemes=["http", "https"])])
+    file = models.FileField(
+        storage=course_resource_storage, upload_to=course_resource_path,
+        blank=True, max_length=255, validators=[limit_course_resource_size],
+    )
+    is_published = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["title", "pk"]
+
+    def clean(self):
+        super().clean()
+        if not (self.description.strip() or self.url or self.file):
+            raise ValidationError("Add a note, a link, or a file.")
 
     def __str__(self):
         return self.title

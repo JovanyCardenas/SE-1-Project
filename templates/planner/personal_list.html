@@ -1,4 +1,29 @@
-{% extends "base.html" %}{% block content %}
-<section class="card"><h1>My Personal Assignments</h1><p>Only you can see these assignments and notes.</p>
-<a class="button" href="{% url 'planner:task_new' %}">Add assignment</a>
-{% for task in tasks %}<article><h2>{{ task.title }}</h2><p>{{ task.course|default:"No course" }} · {{ task.due_date|default:"Date not provided" }} · {% if task.completed %}Complete{% else %}Incomplete{% endif %} · MANUAL</p><p>{{ task.notes }}</p><a href="{% url 'planner:task_edit' task.pk %}">Edit</a> · <a href="{% url 'planner:task_delete' task.pk %}">Delete</a></article>{% empty %}<p>No personal assignments yet.</p>{% endfor %}</section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}My Personal Assignments | Spartan Planner{% endblock %}
+{% block content %}
+<section class="dashboard-header">
+    <div>
+        <h1>My Personal Assignments</h1>
+        <p class="dashboard-subtitle">Track your deadlines, notes, and resources privately.</p>
+    </div>
+    <a class="button" href="{% url 'planner:task_new' %}">Add Assignment</a>
+</section>
+
+<div class="assignment-list">
+    {% for task in tasks %}
+    <article class="card assignment-row">
+        <div>
+            <h2><a href="{% url 'planner:task_detail' task.pk %}">{{ task.title }}</a></h2>
+            <p class="text-muted">
+                {% if task.course %}{{ task.course }} &middot; {% endif %}
+                {% if task.due_date %}<time datetime="{{ task.due_date|date:'Y-m-d' }}">{{ task.due_date|date:"M j, Y" }}</time>{% else %}No due date{% endif %}
+            </p>
+            {% if task.notes %}<p>{{ task.notes|truncatechars:160 }}</p>{% endif %}
+        </div>
+        <span class="assignment-status{% if task.completed %} completed{% endif %}">{% if task.completed %}Completed{% else %}Open{% endif %}</span>
+    </article>
+    {% empty %}
+    <div class="card empty-state"><p>No personal assignments yet.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

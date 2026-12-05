@@ -56,7 +56,6 @@ INSTALLED_APPS = [
 
     # Additional Django Apps
     'core',
-    'households',
     'academics',
     'planner',
 ]
@@ -155,7 +154,14 @@ STATICFILES_DIRS = [
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Resource files are served only through the publication-checked download view.
 STORAGES = {
+    "course_resources": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "location": env("COURSE_RESOURCE_ROOT", default=str(BASE_DIR / "resource_uploads")),
+        },
+    },
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
@@ -167,9 +173,17 @@ STORAGES = {
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Google Calendar export
+GOOGLE_CALENDAR_CLIENT_ID = env("GOOGLE_CALENDAR_CLIENT_ID", default="")
+GOOGLE_CALENDAR_CLIENT_SECRET = env("GOOGLE_CALENDAR_CLIENT_SECRET", default="")
+GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", default="")
+GOOGLE_CALENDAR_TOKEN_KEY = env("GOOGLE_CALENDAR_TOKEN_KEY", default="")
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="") or env("EMAIL_HOST_USER", default="") or "webmaster@localhost"
+EMAIL_REMINDERS_ENABLED = env.bool("EMAIL_REMINDERS_ENABLED", default=False)
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
